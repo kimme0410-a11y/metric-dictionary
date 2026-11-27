@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상담 만족도 ERD</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --card: #f6f8fa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d; --card: #151b23;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d; --card: #151b23;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 24px; }
+  .diagram { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; }
+  .diagram svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
+  .note { color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>상담 만족도 ERD</h1>
+  <p class="sub">csat_survey · support_tickets · agents · customers — 키와 상담 만족도에 쓰는 열만 표시</p>
+
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+    customers ||--o{ support_tickets : "customer_id"
+    agents ||--|{ support_tickets : "agent_id"
+    support_tickets ||--o| csat_survey : "ticket_id"
+    customers ||--o{ csat_survey : "customer_id"
+
+    customers {
+        VARCHAR customer_id PK
+    }
+    agents {
+        VARCHAR agent_id PK
+    }
+    support_tickets {
+        VARCHAR ticket_id PK
+        VARCHAR customer_id FK
+        VARCHAR agent_id FK
+    }
+    csat_survey {
+        VARCHAR survey_id PK
+        VARCHAR ticket_id FK "UK"
+        VARCHAR customer_id FK
+        DATE survey_date "설문일"
+        INTEGER csat "만족도 1~5"
+    }
+</pre>
+  </div>
+
+  <h2>테이블마다 한 행이 뜻하는 것</h2>
+  <table>
+    <thead><tr><th>테이블</th><th>한 행</th><th>행 수</th></tr></thead>
+    <tbody>
+      <tr><td><code>csat_survey</code></td><td>상담 뒤 고객이 응답한 만족도 설문 1건. 문의 1건에 설문은 최대 1건입니다.</td><td>9,687</td></tr>
+      <tr><td><code>support_tickets</code></td><td>고객 문의 1건. 문의마다 담당 상담원 1명이 있습니다.</td><td>32,789</td></tr>
+      <tr><td><code>agents</code></td><td>상담원 1명</td><td>120</td></tr>
+      <tr><td><code>customers</code></td><td>고객 1명</td><td>50,000</td></tr>
+    </tbody>
+  </table>
+
+  <h2>선 읽는 법</h2>
+  <p class="note">
+    선은 열 이름이 아니라 실제 값이 이어지는지 조회해 보고 그렸습니다. 선 양끝 기호는 현재 데이터에서 관측된 개수 관계입니다.
+    agents→support_tickets의 ‘상담원마다 문의 1건 이상’은 지금 데이터가 그렇다는 뜻이며, 규칙으로 정해진 것은 아닙니다.
+  </p>
+  <p class="note">
+    <code>metrics/</code>에는 상담 만족도 정의서가 없습니다. 그래서 만족도 열은 <code>csat</code> 점수와 기간을 정하는 <code>survey_date</code>만 넣었습니다.
+    <code>nps</code>는 다른 지표이고, <code>agents.job_satisfaction</code>은 상담원의 직무 만족도여서 넣지 않았습니다.
+  </p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? 'dark' : 'default', er: { useMaxWidth: true } });
+</script>
+</body>
+</html>
